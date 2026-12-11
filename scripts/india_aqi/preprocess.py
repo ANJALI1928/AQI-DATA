@@ -86,8 +86,11 @@ class AQIDataLoader:
         """
         self.clean_df[column] = self.clean_df[column].astype(str).str.replace(
             ',', '')
-        self.clean_df[column] = pd.to_numeric(self.clean_df[column],
-                                              errors="ignore")
+        try:
+            self.clean_df[column] = pd.to_numeric(self.clean_df[column])
+        except (ValueError, TypeError):
+            # Preserve the original column when conversion is not possible.
+            pass
 
     def _delete_extracted_files(self, extracted_path: str):
         """
