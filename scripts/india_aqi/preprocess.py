@@ -17,6 +17,9 @@ import pandas as pd
 from datetime import datetime
 from os import path
 import zipfile
+import tempfile
+from pathlib import Path
+import shutil
 
 module_dir = os.path.dirname(__file__)
 
@@ -137,7 +140,7 @@ class AQIDataLoader:
         """ This function is responsible for processes the raw data frame and
         converts it into the clean data frame whose data is to be appended in the result data frame. 
         """
-        self.clean_df = self.raw_df  # Assigns a copy of raw dataframe to clean dataframe for cleaning
+        self.clean_df = self.raw_df.copy()
 
         # Converting the data columns into numerical format
         for column in self.clean_column_names.values():
@@ -157,27 +160,29 @@ class AQIDataLoader:
             self.clean_df.to_csv(csv_file_path, index=False, header=True)
 
 
+def build_csv(source_zip, output):
+    output = Path(output)
+    with tempfile.TemporaryDirectory(dir=output.parent) as directory:
+        staging = Path(directory)
+        result = staging / 'result.csv'
+        with zipfile.ZipFile(source_zip) as archive:
+            members = sorted((m for m in archive.infolist() if not m.is_dir() and Path(m.filename).name.startswith('Table') and Path(m.filename).suffix.lower() == '.csv'), key=lambda m: m.filename)
+            if not members:
+                raise ValueError('No source CSV files found in archive')
+            for index, member in enumerate(members):
+                source = staging / f'input_{index}.csv'
+                with archive.open(member) as src, source.open('wb') as dst:
+                    shutil.copyfileobj(src, dst)
+                loader = AQIDataLoader(str(source))
+                loader.load()
+                loader.process()
+                loader.save(str(result))
+        os.replace(result, output)
+
+
 def main():
-    csv_file_path = os.path.join(module_dir, "India_AQI.csv")
-    extract_path = os.path.join(module_dir, "data/")
-    source_zip = os.path.join(extract_path, 'India_AQI.zip')
-
-    # Extract the zipfile in data/ folder and iterate through the extracted files
-    z = zipfile.ZipFile(source_zip)
-    z.extractall(extract_path)
-
-    for file in os.listdir(extract_path):
-        source_file = os.path.join(extract_path, file)
-        # All the extracted data file names start with 'Table'
-        if file.startswith('Table'):
-            loader = AQIDataLoader(source=source_file)
-            loader.load()
-            loader.process()
-            loader.save(csv_file_path)
-
-    # Deleting the extracted data files and keeping only the zip file
-    loader._delete_extracted_files(extract_path)
+    build_csv(Path(module_dir)/'data'/'India_AQI.zip', Path(module_dir)/'India_AQI.csv')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
