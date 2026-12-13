@@ -1,5 +1,7 @@
 # Data Commons Data Imports
 
+For the India air quality import, see [the project overview](PORTFOLIO.md) and [dataset documentation](scripts/india_aqi/README.md).
+
 This is a collaborative repository for contributing data to Data Commons.
 
 If you are looking to use the data in Data Commons, please visit our
