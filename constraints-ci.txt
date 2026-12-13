@@ -1,0 +1,8 @@
+# Exact versions observed in successful Linux Python 3.11 CI run 48871217488
+coverage==7.18.0
+numpy==2.4.6
+pandas==2.3.3
+python-dateutil==4.0.0
+pytz==2026.6
+ruff==0.17.7
+tzdata==2026.6
